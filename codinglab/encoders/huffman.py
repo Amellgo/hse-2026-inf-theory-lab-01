@@ -1,7 +1,6 @@
-from codinglab import PrefixCodeTree, TreeNode, PrefixEncoderDecoder
-
-# typing:
-from codinglab import SourceChar, ChannelChar
+from .prefix_code_tree import PrefixCodeTree, TreeNode
+from .prefix_coder import PrefixEncoderDecoder
+from ..types import SourceChar, ChannelChar
 from typing import Optional, Dict, List
 from dataclasses import dataclass
 from enum import Enum
@@ -52,12 +51,14 @@ class BinaryHuffmanEncoder(PrefixEncoderDecoder[SourceChar, BinaryAlphabet]):
         self._frequencies = frequencies
         """Dictionary mapping source symbols to their frequencies."""
 
-        super().__init__(frequencies.keys(), ["0", "1"])
+        super().__init__(
+            list(frequencies.keys()), [BinaryAlphabet.zero, BinaryAlphabet.one]
+        )
 
     def _build_prefix_code_tree(self) -> None:
         """Build Huffman tree using the priority queue algorithm."""
         # Create leaf nodes for all symbols
-        heap = []
+        heap: List[HuffmanNode] = []
         for symbol, freq in self._frequencies.items():
             heapq.heappush(heap, HuffmanNode(freq=freq, value=symbol))
 
@@ -81,26 +82,18 @@ class BinaryHuffmanEncoder(PrefixEncoderDecoder[SourceChar, BinaryAlphabet]):
         self, huffman_node: Optional[HuffmanNode]
     ) -> PrefixCodeTree[BinaryAlphabet, SourceChar]:
         """Convert Huffman tree to prefix code tree."""
-        prefix_tree = PrefixCodeTree()
+        prefix_tree: PrefixCodeTree[BinaryAlphabet, SourceChar] = PrefixCodeTree()
 
         def build_tree(
             current_huffman: HuffmanNode, current_prefix: List[BinaryAlphabet]
         ) -> None:
-            if current_huffman.symbol is not None:
+            if current_huffman.value is not None:
                 # Leaf node: insert code
-                prefix_tree.insert_code(current_prefix, current_huffman.symbol)
-            else:
-                # Internal node: traverse left (0) and right (1)
-                if current_huffman.left:
-                    build_tree(
-                        current_huffman.left,
-                        current_prefix + [self._channel_alphabet[0]],
-                    )
-                if current_huffman.right:
-                    build_tree(
-                        current_huffman.right,
-                        current_prefix + [self._channel_alphabet[1]],
-                    )
+                prefix_tree.insert_code(current_prefix, current_huffman.value)
+            elif current_huffman.children:
+                for bit, child in current_huffman.children.items():
+                    if isinstance(child, HuffmanNode):
+                        build_tree(child, current_prefix + [BinaryAlphabet(bit)])
 
         if huffman_node:
             build_tree(huffman_node, [])

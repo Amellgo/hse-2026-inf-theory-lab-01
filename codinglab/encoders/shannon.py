@@ -1,8 +1,7 @@
 import math
-from codinglab import PrefixCodeTree, PrefixEncoderDecoder
-
-# typing:
-from codinglab import SourceChar, ChannelChar
+from .prefix_code_tree import PrefixCodeTree
+from .prefix_coder import PrefixEncoderDecoder
+from ..types import SourceChar, ChannelChar
 from typing import Sequence, Dict
 
 """
@@ -62,7 +61,7 @@ class ShannonEncoder(PrefixEncoderDecoder[SourceChar, ChannelChar]):
         self._probabilities = probabilities
         self._base = len(channel_alphabet)
 
-        super().__init__(probabilities.keys(), channel_alphabet)
+        super().__init__(list(probabilities.keys()), channel_alphabet)
 
     def _build_prefix_code_tree(self) -> None:
         """Build Shannon prefix code tree."""
@@ -92,7 +91,10 @@ class ShannonEncoder(PrefixEncoderDecoder[SourceChar, ChannelChar]):
 
             # Convert cumulative probability to binary fraction
             # and take first code_length bits
-            code = qrepr(cum_prob, self._base, code_length)
+            code = [
+                self.channel_alphabet[int(i)]
+                for i in qrepr(cum_prob, self._base, code_length)
+            ]
             self._tree.insert_code(code, symbol)
 
         # Build code table from tree

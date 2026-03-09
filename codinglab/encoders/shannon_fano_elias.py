@@ -1,9 +1,7 @@
 import math
-from codinglab import (
-    PrefixEncoderDecoder,
-    PrefixCodeTree,
-    SourceChar
-)
+from .prefix_coder import PrefixEncoderDecoder
+from .prefix_code_tree import PrefixCodeTree
+from ..types import SourceChar
 from collections import OrderedDict
 from enum import Enum
 from typing import Dict
@@ -63,25 +61,23 @@ class ShannonFanoEliasBinaryCoder(PrefixEncoderDecoder[SourceChar, BinaryAlphabe
         self._cumulative_probs: Dict[SourceChar, float] = {}
         self._modified_cumulative: Dict[SourceChar, float] = {}
 
-        cum_prob = 0
+        cum_prob = 0.0
         for sym, p in self._probabilities.items():
             self._cumulative_probs[sym] = cum_prob
             self._modified_cumulative[sym] = cum_prob + p / 2
             cum_prob += p
-        
-        super().__init__(
-            list(probabilities.keys()), 
-            [BinaryAlphabet.zero, BinaryAlphabet.one]
-        )
 
+        super().__init__(
+            list(probabilities.keys()), [BinaryAlphabet.zero, BinaryAlphabet.one]
+        )
 
     def _build_prefix_code_tree(self) -> None:
         self._tree = PrefixCodeTree()
         self._code_table = {}
         for x, p in self._probabilities.items():
-            l_x = math.ceil(-math.log2(p)) + 1
+            l_x = int(math.ceil(-math.log2(p))) + 1
             f_bar = self._modified_cumulative[x]
-            code = qrepr(f_bar, 2,  l_x)
+            code = [BinaryAlphabet(digit) for digit in qrepr(f_bar, 2, l_x)]
             self._tree.insert_code(code, x)
             self._code_table[x] = code
         self._build_table_from_tree()
